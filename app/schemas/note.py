@@ -14,7 +14,7 @@ class NoteCreate(NoteBase):
  
 # Client JSON ---> FastAPI --->  Dictionary
 class NoteUpdate(BaseModel):
-    title: str | None = Field(default=None, max_length=1, min_length=200)
+    title: str | None = Field(default=None, min_length=1, max_length=200)
     content: str | None = None
     is_pinned: bool | None = None
  
@@ -28,6 +28,10 @@ class NoteRead(NoteBase):
     user_id: int
     created_at: datetime
     updated_at: datetime
+
+
+class NoteTrashRead(NoteRead):
+    deleted_at: datetime
  
  
 
