@@ -30,3 +30,18 @@ older than 30 days.
 
 Run migrations with `uv run alembic upgrade head`; downgrade one revision with
 `uv run alembic downgrade -1`.
+
+## Tests
+
+Set `TEST_DATABASE_URL` in `.env` to a separate MySQL schema, for example:
+
+```env
+DATABASE_URL=mysql+pymysql://root:password@localhost:3306/note_vault
+TEST_DATABASE_URL=mysql+pymysql://root:password@localhost:3306/notes_test
+```
+
+Create the test schema once with MySQL (`CREATE DATABASE notes_test;`), then run
+`uv run python -m pytest`. The fixture rejects a non-MySQL test URL and rejects using
+the same schema as `DATABASE_URL`; it creates and drops the project's tables in the
+test schema for each test. The tests use MySQL rather than SQLite so foreign-key behavior
+matches the target database.

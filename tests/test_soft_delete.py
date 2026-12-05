@@ -3,11 +3,10 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import create_engine, make_url
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
-os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "test-only-secret"
 
 from app.core.deps import get_current_user
@@ -16,13 +15,24 @@ from app.main import app
 from app.models import Note, User
 
 
+class PytestDatabaseConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str
+    test_database_url: str
+
+
 @pytest.fixture
 def db() -> Iterator[Session]:
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    config = PytestDatabaseConfig()
+    development_url = make_url(config.database_url)
+    test_url = make_url(config.test_database_url)
+    if test_url.get_backend_name() != "mysql":
+        pytest.fail("TEST_DATABASE_URL must point to a dedicated MySQL test database")
+    if test_url.database == development_url.database:
+        pytest.fail("TEST_DATABASE_URL must not point to the development database")
+
+    engine = create_engine(test_url, pool_pre_ping=True)
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine, autoflush=False)()
     try:
